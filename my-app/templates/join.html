@@ -53,29 +53,47 @@
       <div class="mb-3">
         <fieldset>
           <legend class="form-label fs-6">Services</legend>
-          <p class="form-text mt-0">Choose one or more services.</p>
+          <p id="services-help" class="form-text mt-0">Choose one or more services.</p>
           {% if not services %}
             <p class="alert alert-info py-2" role="status">
               No services are currently available. Please contact staff.
             </p>
           {% endif %}
-          <div class="row g-2">
-            {% for s in services %}
-              <div class="col-12 col-sm-6">
-                <label class="service-option w-100">
-                  <input class="service-option-input" type="checkbox" name="service_ids"
-                         value="{{ s.id }}"
-                         {% if s.id|string in selected_services|default([]) %}checked{% endif %}>
-                  <span class="service-option-card">
-                    <span>
-                      <span class="d-block fw-semibold">{{ s.name }}</span>
-                      <span class="small text-body-secondary">{{ s.estimated_duration }} min</span>
+          <div class="dropdown" id="services-dropdown">
+            <button id="services-toggle" class="form-select text-start"
+                    type="button" data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside" aria-expanded="false"
+                    aria-controls="services-menu" aria-describedby="services-help"
+                    {% if not services %}disabled{% endif %}>
+              <span id="services-selected-label" class="d-block text-truncate">Choose one or more services...</span>
+            </button>
+            <div id="services-menu"
+                 class="dropdown-menu services-dropdown-menu w-100 p-0"
+                 aria-labelledby="services-toggle">
+              <div class="services-dropdown-list">
+                {% for s in services %}
+                  <label class="dropdown-item d-flex align-items-center gap-2 py-2">
+                    <input class="form-check-input mt-0 flex-shrink-0"
+                           type="checkbox" name="service_ids" value="{{ s.id }}"
+                           {% if s.id|string in selected_services|default([]) %}checked{% endif %}>
+                    <span class="text-truncate flex-grow-1">{{ s.name }}</span>
+                    <span class="badge rounded-pill text-bg-light text-body-secondary fw-normal">
+                      {{ s.estimated_duration }} min
                     </span>
-                    <span class="service-option-check" aria-hidden="true">✓</span>
-                  </span>
-                </label>
+                  </label>
+                {% endfor %}
               </div>
-            {% endfor %}
+              <div class="services-dropdown-footer border-top bg-body px-3 py-2 small text-body-secondary d-flex align-items-center justify-content-between gap-3">
+                <span id="services-selected-count" aria-live="polite">0 services selected</span>
+                <button id="services-clear-selection" class="btn btn-link btn-sm p-0 text-body-secondary"
+                        type="button" disabled>
+                  Clear selection
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="services-client-error" class="text-danger small mt-2" role="alert" hidden>
+            Select at least one service.
           </div>
           {% if errors and errors.services %}
             <div class="text-danger small mt-2" role="alert">{{ errors.services }}</div>
@@ -114,6 +132,11 @@
   const phoneInput = document.getElementById("contact");
   const emailInput = document.getElementById("email");
   const serviceInputs = Array.from(document.querySelectorAll('input[name="service_ids"]'));
+  const servicesToggle = document.getElementById("services-toggle");
+  const servicesSelectedLabel = document.getElementById("services-selected-label");
+  const servicesSelectedCount = document.getElementById("services-selected-count");
+  const servicesClearSelection = document.getElementById("services-clear-selection");
+  const servicesClientError = document.getElementById("services-client-error");
 
   function updateContactField() {
     const emailSelected = useEmail.checked;
@@ -125,16 +148,39 @@
     emailInput.disabled = !emailSelected;
   }
 
-  function updateServiceRequirement() {
-    const requiredInput = serviceInputs.find((input) => input.checked) ?? serviceInputs[0];
-    serviceInputs.forEach((input) => {
-      input.required = input === requiredInput;
-    });
+  function updateSelectedServices() {
+    const selectedNames = serviceInputs
+      .filter((input) => input.checked)
+      .map((input) => input.closest("label").querySelector("span").textContent.trim());
+    const selectedCount = selectedNames.length;
+    servicesSelectedLabel.textContent = selectedNames.length
+      ? selectedNames.join(", ")
+      : "Choose one or more services...";
+    servicesSelectedCount.textContent =
+      `${selectedCount} service${selectedCount === 1 ? "" : "s"} selected`;
+    servicesClearSelection.disabled = selectedCount === 0;
+    servicesClientError.hidden = true;
   }
 
+  servicesClearSelection.addEventListener("click", () => {
+    serviceInputs.forEach((input) => {
+      input.checked = false;
+    });
+    updateSelectedServices();
+  });
+
+  document.getElementById("join-form").addEventListener("submit", (event) => {
+    if (serviceInputs.length && !serviceInputs.some((input) => input.checked)) {
+      event.preventDefault();
+      servicesClientError.hidden = false;
+      bootstrap.Dropdown.getOrCreateInstance(servicesToggle).show();
+      serviceInputs[0].focus();
+    }
+  });
+
   useEmail.addEventListener("change", updateContactField);
-  serviceInputs.forEach((input) => input.addEventListener("change", updateServiceRequirement));
+  serviceInputs.forEach((input) => input.addEventListener("change", updateSelectedServices));
   updateContactField();
-  updateServiceRequirement();
+  updateSelectedServices();
 </script>
 {% endblock %}
