@@ -1,9 +1,3 @@
-"""CCC181 Week 2: a "Hello, Flask" starter app.
-
-Run it with:
-    flask --app app run --debug
-then open http://127.0.0.1:5000
-"""
 import os
 import re
 import secrets
@@ -320,6 +314,7 @@ def join():
     flash(f"You joined the queue. Your ticket code is {new_ticket.ticket_code}.", "success")
     return redirect(url_for("ticket", ticket_id=new_ticket.id))
 
+
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
@@ -348,7 +343,7 @@ def staff_dashboard():
         next_ticket=next_ticket,
     )
 
-
+# Manage services 
 @app.get("/staff/services")
 def services_list():
     services = db.session.scalars(
@@ -441,6 +436,8 @@ def staff_action(ticket_id, action):
     service_id = request.form.get("service_id", type=int)
     redirect_args = {"service_id": service_id} if service_id is not None else {}
     return redirect(url_for("staff_dashboard", **redirect_args))
+
+# --------END------------
 
 
 @app.post("/staff/call-next")
