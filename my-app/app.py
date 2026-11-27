@@ -1,5 +1,4 @@
 import os
-import re
 import secrets
 import string
 from datetime import timedelta, timezone
@@ -22,12 +21,7 @@ from queries import (
     services_today,
     waiting_list,
 )
-
-EMAIL_PATTERN = re.compile(
-    r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
-    r"@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+"
-)
+from validation import is_valid_email, is_valid_phone
 PH_TIME = timezone(timedelta(hours=8))
 
 load_dotenv()
@@ -173,22 +167,9 @@ def join():
     elif len(name) > 100:
         errors["name"] = "Name must be 100 characters or fewer."
     if contact_method == "email":
-        local_part = contact.partition("@")[0]
-        if (
-            len(contact) > 255
-            or not EMAIL_PATTERN.fullmatch(contact)
-            or len(local_part) > 64
-            or ".." in local_part
-            or local_part.startswith(".")
-            or local_part.endswith(".")
-        ):
+        if not is_valid_email(contact):
             errors["email"] = "Enter a valid email address."
-    elif contact_method != "phone" or not (
-        len(contact) == 11
-        and contact.startswith("09")
-        and contact.isascii()
-        and contact.isdigit()
-    ):
+    elif contact_method != "phone" or not is_valid_phone(contact):
         errors["contact"] = "Please enter a valid cellphone number."
 
     service_ids = []

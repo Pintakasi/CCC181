@@ -19,9 +19,9 @@
 | --- | --- | --- | --- | --- |
 | `GET /api/v1/services` | List active repair services | 200 | | FR-01 |
 | `GET /api/v1/tickets?status=waiting&service_id={id}&limit=20&offset=0` | List tickets, filtered by status or service and paged | 200 | 400 | FR-06, FR-07 |
-| `POST /api/v1/tickets` | Join the queue with contact details, selected services, and optional device photos and concern | 201 | 400, 422 | FR-01, FR-17 |
+| `POST /api/v1/tickets` | Join the queue with contact details and selected services; optional description, with photos uploaded as `multipart/form-data` | 201 | 400, 422 | FR-01, FR-17 |
 | `GET /api/v1/tickets/{id}` | Get a ticket's code, services, status, people ahead, and estimated wait | 200 | 404 | FR-02 |
-| `PATCH /api/v1/tickets/{id}` | Change ticket status (call, serve, no-show, or leave) | 200 | 404, 409, 422 | FR-03, FR-04, FR-05 |
+| `PATCH /api/v1/tickets/{id}` | Transition `waiting` to `called` or `left`, and `called` to `completed` or `no_show` | 200 | 404, 409, 422 | FR-03, FR-04, FR-05 |
 | `DELETE /api/v1/tickets/{id}` | Remove a mistaken ticket | 204 | 404 | No dedicated FR |
 | `POST /api/v1/services/{id}/call-next` | Call the oldest waiting ticket for a service | 200 | 404, 409 | FR-04 |
 | `POST /api/v1/services` | Add a repair service | 201 | 400, 409, 422 | No dedicated FR |

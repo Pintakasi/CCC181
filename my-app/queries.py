@@ -45,8 +45,8 @@ def waiting_list(service_id=None):
     ).mappings().all()
 
 
-def call_next() -> Ticket | None:
-    """Call the oldest ticket in the shared queue without duplicate claims."""
+def call_next(service_id: int | None = None) -> Ticket | None:
+    """Call the oldest waiting ticket, optionally requiring a selected service."""
     stmt = (
         db.select(Ticket)
         .where(Ticket.status == "waiting")
@@ -54,6 +54,10 @@ def call_next() -> Ticket | None:
         .limit(1)
         .with_for_update(skip_locked=True)
     )
+    if service_id is not None:
+        stmt = stmt.where(
+            Ticket.chosen_services.any(ServicesChosen.service_id == service_id)
+        )
 
     try:
         ticket = db.session.scalars(stmt).first()
