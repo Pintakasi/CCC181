@@ -14,11 +14,10 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
-memory.md
 
 #Environment Files
 .env
 
-#My
-schema.sql
-*_vecna.*
+#--
+my/
+
