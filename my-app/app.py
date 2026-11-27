@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
+from queries import waiting_list
 
 EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
@@ -321,19 +322,7 @@ def staff_dashboard():
     if service_id is not None:
         db.get_or_404(Service, service_id)
 
-    queue_query = db.select(Ticket).where(Ticket.status.in_(("waiting", "called")))
-    if service_id is not None:
-        matching_ticket_ids = db.select(ServicesChosen.ticket_id).where(
-            ServicesChosen.service_id == service_id
-        )
-        queue_query = queue_query.where(Ticket.id.in_(matching_ticket_ids))
-
-    queue = db.session.scalars(
-        queue_query.options(
-            selectinload(Ticket.customer),
-            selectinload(Ticket.chosen_services).selectinload(ServicesChosen.service),
-        ).order_by(Ticket.created_at, Ticket.id)
-    ).all()
+    queue = waiting_list(service_id)
     next_ticket = next((ticket for ticket in queue if ticket.status == "waiting"), None)
     return render_template(
         "staff.html",
