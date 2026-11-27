@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
-from queries import queue_position, waiting_list
+from queries import daily_summary, queue_position, services_today, waiting_list
 
 EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
@@ -326,6 +326,16 @@ def staff_dashboard():
         selected=service_id,
         next_ticket=next_ticket,
     )
+
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+    )
+
 
 # Manage services 
 @app.get("/staff/services")

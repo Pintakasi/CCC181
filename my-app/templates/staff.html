@@ -49,6 +49,9 @@
                 <span class="badge text-bg-{% if ticket.status == 'waiting' %}warning{% else %}primary{% endif %}">
                   {{ ticket.status }}
                 </span>
+                {% if ticket.waiting_long %}
+                  <span class="badge text-bg-info">Waiting long</span>
+                {% endif %}
               </td>
               <td>
                 <div class="d-flex flex-wrap gap-1">

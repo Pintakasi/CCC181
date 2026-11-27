@@ -11,7 +11,13 @@ WAITING_LIST = text("""
            COALESCE(string_agg(DISTINCT s.name, ', ' ORDER BY s.name), 'No service selected')
                AS service_names,
            t.status,
-           t.created_at
+           t.created_at,
+           t.status = 'waiting'
+           AND t.created_at < now() - (
+               SELECT AVG(called_at - created_at)
+               FROM tickets
+               WHERE called_at IS NOT NULL
+           ) AS waiting_long
     FROM tickets AS t
     JOIN customers AS c ON c.id = t.customer_id
     LEFT JOIN services_chosen AS sc ON sc.ticket_id = t.id
@@ -36,6 +42,50 @@ def waiting_list(service_id=None):
         WAITING_LIST,
         {"service_id": service_id},
     ).mappings().all()
+
+
+DAILY_SUMMARY = text("""
+    WITH daily AS (
+        SELECT (created_at AT TIME ZONE 'Asia/Manila')::date AS day,
+               COUNT(*) AS joined,
+               COUNT(*) FILTER (WHERE status = 'completed') AS served,
+               COUNT(*) FILTER (WHERE status = 'no_show') AS no_show,
+               COUNT(*) FILTER (WHERE status = 'left') AS left_queue
+        FROM tickets
+        GROUP BY 1
+    )
+    SELECT day, joined, served, no_show, left_queue,
+           ROUND(100.0 * served / joined, 1) AS served_pct
+    FROM daily
+    ORDER BY day DESC
+    LIMIT 7
+""")
+
+
+def daily_summary():
+    return db.session.execute(DAILY_SUMMARY).mappings().all()
+
+
+SERVICES_TODAY = text("""
+    SELECT s.name,
+           COUNT(t.id) AS tickets,
+           AVG(t.called_at - t.created_at) AS avg_wait
+    FROM services AS s
+    LEFT JOIN (
+        SELECT DISTINCT service_id, ticket_id
+        FROM services_chosen
+    ) AS sc ON sc.service_id = s.id
+    LEFT JOIN tickets AS t
+           ON t.id = sc.ticket_id
+          AND (t.created_at AT TIME ZONE 'Asia/Manila')::date
+              = (now() AT TIME ZONE 'Asia/Manila')::date
+    GROUP BY s.id, s.name
+    ORDER BY tickets DESC, s.name
+""")
+
+
+def services_today():
+    return db.session.execute(SERVICES_TODAY).mappings().all()
 
 
 POSITION = text("""

@@ -9,6 +9,7 @@ Fix Point is a Flask-based queue management prototype for a cellphone repair sho
 - Automatically refresh ticket status and queue count while the ticket page is open.
 - View and filter the staff queue by service.
 - Call the next waiting customer, mark customers served, or record a no-show.
+- Review daily ticket summaries and today's ticket counts and average waits by service.
 - Responsive pages built with Jinja templates, custom CSS, and Bootstrap.
 
 ## Project structure
@@ -40,6 +41,7 @@ my-app/
 | `GET` | `/queue/<ticket_id>/status.json` | Return the latest ticket status and people-ahead count |
 | `POST` | `/queue/<ticket_id>/leave` | Leave the queue |
 | `GET` | `/staff` | View the staff dashboard; optionally filter with `?service_id=<id>` |
+| `GET` | `/staff/reports` | View daily summaries and today's ticket totals by service |
 | `POST` | `/staff/tickets/<ticket_id>/<action>` | Update a ticket with `call`, `serve`, or `no-show` |
 | `GET` | `/hello` | Return a simple Flask greeting |
 
