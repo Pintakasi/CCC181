@@ -8,16 +8,24 @@
       <section class="card shadow-sm text-center">
         <div class="card-body p-4 p-md-5">
           <p class="text-body-secondary small text-start mb-2">Joined {{ ticket.created_at|local }}</p>
-          <div class="text-start mb-4">
-            <p class="text-body-secondary mb-1">Estimated waiting time</p>
-            <p class="fw-semibold mb-0"><span id="estimated-wait">{{ estimated_wait_minutes }}</span> mins</p>
+          <div class="d-flex justify-content-between align-items-start text-start mb-4">
+            <div>
+              <p class="text-body-secondary mb-1">Estimated waiting time</p>
+              <p class="fw-semibold mb-0"><span id="estimated-wait">{{ estimated_wait_minutes }}</span> mins</p>
+            </div>
+            <span class="badge rounded-pill text-bg-light"{% if ticket.status != 'waiting' %} hidden{% endif %}
+                  id="line-count">{{ in_line }} people in line</span>
           </div>
 
           <div id="live-status" aria-live="polite">
-            <p class="fw-semibold fs-5 text-dark mb-2">People ahead of you</p>
-            <div class="queue-position-circle mx-auto mb-4 shadow"
-                 role="img" aria-label="{{ ahead }} people ahead of you" id="position-circle">
-              <span class="display-1 fw-bold lh-1" id="position-count">{{ ahead }}</span>
+            <div id="queue-position"{% if ticket.status != 'waiting' %} hidden{% endif %}>
+              <p class="fw-semibold fs-5 text-dark mb-2" id="position-label">
+                {% if position == 1 %}You're next!{% else %}Your Position{% endif %}
+              </p>
+              <div class="queue-position-circle mx-auto mb-4 shadow"
+                   role="img" aria-label="{{ position }} of {{ in_line }} in line" id="position-circle">
+                <span class="display-1 fw-bold lh-1" id="position-count">{{ position }}</span>
+              </div>
             </div>
             <h1 class="h3 mb-3">Ticket code: {{ ticket.ticket_code }}</h1>
             <ul class="list-unstyled lead mb-4">
@@ -69,8 +77,18 @@
 
       const positionCount = document.getElementById("position-count");
       const positionCircle = document.getElementById("position-circle");
-      positionCount.textContent = data.ahead;
-      positionCircle.setAttribute("aria-label", `${data.ahead} people ahead of you`);
+      const queuePosition = document.getElementById("queue-position");
+      queuePosition.hidden = data.status !== "waiting" || data.position === null;
+      const lineCount = document.getElementById("line-count");
+      lineCount.hidden = queuePosition.hidden;
+      if (!queuePosition.hidden) {
+        positionCount.textContent = data.position;
+        document.getElementById("position-label").textContent = data.position === 1
+          ? "You're next!"
+          : "Your Position";
+        lineCount.textContent = `${data.in_line} ${data.in_line === 1 ? "person" : "people"} in line`;
+        positionCircle.setAttribute("aria-label", `${data.position} of ${data.in_line} in line`);
+      }
       document.getElementById("estimated-wait").textContent = data.estimated_wait_minutes;
     } catch (err) {
       console.warn("Could not refresh status", err);

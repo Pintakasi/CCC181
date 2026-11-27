@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
-from queries import waiting_list
+from queries import queue_position, waiting_list
 
 EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
@@ -74,15 +74,6 @@ def seed():
 
 
 
-def people_ahead(ticket):
-    return db.session.scalar(
-        db.select(func.count(Ticket.id)).where(
-            Ticket.status == "waiting",
-            Ticket.id < ticket.id,
-        )
-    )
-
-
 def estimated_wait_minutes(ticket):
     return db.session.scalar(
         db.select(func.coalesce(func.sum(Service.estimated_duration), 0))
@@ -103,11 +94,13 @@ def index():
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     return render_template(
         "ticket.html",
         ticket=t,
         services=[chosen.service for chosen in t.chosen_services],
-        ahead=people_ahead(t),
+        position=position,
+        in_line=in_line,
         estimated_wait_minutes=estimated_wait_minutes(t),
     )
 
@@ -115,9 +108,11 @@ def ticket(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     return {
         "status": t.status,
-        "ahead": people_ahead(t),
+        "position": position,
+        "in_line": in_line,
         "estimated_wait_minutes": estimated_wait_minutes(t),
     }
 
