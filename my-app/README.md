@@ -41,8 +41,9 @@ my-app/
 | `GET` | `/queue/<ticket_id>/status.json` | Return the latest ticket status and people-ahead count |
 | `POST` | `/queue/<ticket_id>/leave` | Leave the queue |
 | `GET` | `/staff` | View the staff dashboard; optionally filter with `?service_id=<id>` |
+| `POST` | `/staff/call-next` | Atomically call the oldest waiting ticket in the shared queue |
 | `GET` | `/staff/reports` | View daily summaries and today's ticket totals by service |
-| `POST` | `/staff/tickets/<ticket_id>/<action>` | Update a ticket with `call`, `serve`, or `no-show` |
+| `POST` | `/staff/tickets/<ticket_id>/<action>` | Update a called ticket with `serve` or `no-show` |
 | `GET` | `/hello` | Return a simple Flask greeting |
 
 ## Run the app

@@ -1,7 +1,8 @@
 """SQL queries for the queue, written with text() and named parameters."""
-from sqlalchemy import text
+from sqlalchemy import func, text
+from sqlalchemy.exc import SQLAlchemyError
 
-from models import db
+from models import ServicesChosen, Ticket, db
 
 
 WAITING_LIST = text("""
@@ -42,6 +43,30 @@ def waiting_list(service_id=None):
         WAITING_LIST,
         {"service_id": service_id},
     ).mappings().all()
+
+
+def call_next() -> Ticket | None:
+    """Call the oldest ticket in the shared queue without duplicate claims."""
+    stmt = (
+        db.select(Ticket)
+        .where(Ticket.status == "waiting")
+        .order_by(Ticket.created_at, Ticket.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+
+    try:
+        ticket = db.session.scalars(stmt).first()
+        if ticket is None:
+            db.session.rollback()
+            return None
+        ticket.status = "called"
+        ticket.called_at = func.now()
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        raise
+    return ticket
 
 
 DAILY_SUMMARY = text("""

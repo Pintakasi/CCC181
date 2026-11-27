@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
+from queries import call_next as call_next_ticket
 from queries import daily_summary, queue_position, services_today, waiting_list
 
 EMAIL_PATTERN = re.compile(
@@ -318,7 +319,10 @@ def staff_dashboard():
         db.get_or_404(Service, service_id)
 
     queue = waiting_list(service_id)
-    next_ticket = next((ticket for ticket in queue if ticket.status == "waiting"), None)
+    next_ticket = next(
+        (ticket for ticket in waiting_list() if ticket["status"] == "waiting"),
+        None,
+    )
     return render_template(
         "staff.html",
         queue=queue,
@@ -410,7 +414,7 @@ def service_delete(service_id):
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
-    new_status = {"call": "called", "serve": "completed", "no-show": "no_show"}.get(action)
+    new_status = {"serve": "completed", "no-show": "no_show"}.get(action)
     if new_status is None:
         abort(404)
 
@@ -437,35 +441,21 @@ def staff_action(ticket_id, action):
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .filter_by(status="waiting")
-        .order_by(Ticket.created_at)
-        .limit(1)
-    )
     if service_id is not None:
-        matching_ticket_ids = db.select(ServicesChosen.ticket_id).where(
-            ServicesChosen.service_id == service_id
-        )
-        stmt = stmt.where(Ticket.id.in_(matching_ticket_ids))
-
-    ticket_data = db.session.scalar(stmt)
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
-    if ticket_data is None:
-        flash("There are no waiting tickets to call.", "info")
-        return redirect(url_for("staff_dashboard", **redirect_args))
-
-    ticket_data.status = "called"
-    ticket_data.called_at = func.now()
+        db.get_or_404(Service, service_id)
     try:
-        db.session.commit()
+        ticket_data = call_next_ticket()
     except SQLAlchemyError:
-        db.session.rollback()
-        app.logger.exception("Failed to call the next waiting ticket.")
+        app.logger.exception("Failed to call the next ticket in the shared queue.")
         flash("The next ticket could not be called. Please try again.", "danger")
+        redirect_args = {"service_id": service_id} if service_id is not None else {}
         return redirect(url_for("staff_dashboard", **redirect_args))
 
-    flash(f"Ticket {ticket_data.ticket_code} marked called.", "info")
+    if ticket_data is None:
+        flash("There are no waiting tickets.", "info")
+    else:
+        flash(f"Ticket #{ticket_data.id} called.", "info")
+    redirect_args = {"service_id": service_id} if service_id is not None else {}
     return redirect(url_for("staff_dashboard", **redirect_args))
 
 
