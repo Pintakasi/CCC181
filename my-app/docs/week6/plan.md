@@ -18,7 +18,7 @@
 | Method and path | Purpose | Success | Errors | Requirement |
 | --- | --- | --- | --- | --- |
 | `GET /api/v1/services` | List active repair services | 200 | | FR-01 |
-| `GET /api/v1/tickets?status=waiting&service_id={id}&page=1` | List tickets, filtered by status or service and paged | 200 | 400 | FR-06, FR-07 |
+| `GET /api/v1/tickets?status=waiting&service_id={id}&limit=20&offset=0` | List tickets, filtered by status or service and paged | 200 | 400 | FR-06, FR-07 |
 | `POST /api/v1/tickets` | Join the queue with contact details, selected services, and optional device photos and concern | 201 | 400, 422 | FR-01, FR-17 |
 | `GET /api/v1/tickets/{id}` | Get a ticket's code, services, status, people ahead, and estimated wait | 200 | 404 | FR-02 |
 | `PATCH /api/v1/tickets/{id}` | Change ticket status (call, serve, no-show, or leave) | 200 | 404, 409, 422 | FR-03, FR-04, FR-05 |

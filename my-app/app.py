@@ -15,7 +15,13 @@ from sqlalchemy.orm import selectinload
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
 from queries import call_next as call_next_ticket
-from queries import daily_summary, queue_position, services_today, waiting_list
+from queries import (
+    daily_summary,
+    estimated_wait_minutes,
+    queue_position,
+    services_today,
+    waiting_list,
+)
 
 EMAIL_PATTERN = re.compile(
     r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
@@ -34,6 +40,10 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+from api import api
+
+app.register_blueprint(api)
 
 
 @app.template_filter("local")
@@ -73,18 +83,6 @@ def seed():
     db.session.commit()
     print("Services and technician are ready.")
 
-
-
-def estimated_wait_minutes(ticket):
-    return db.session.scalar(
-        db.select(func.coalesce(func.sum(Service.estimated_duration), 0))
-        .join(ServicesChosen, ServicesChosen.service_id == Service.id)
-        .join(Ticket, Ticket.id == ServicesChosen.ticket_id)
-        .where(
-            Ticket.status == "waiting",
-            Ticket.id < ticket.id,
-        )
-    )
 
 
 @app.route("/")

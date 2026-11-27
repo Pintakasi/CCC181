@@ -2,7 +2,7 @@
 from sqlalchemy import func, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from models import ServicesChosen, Ticket, db
+from models import Service, ServicesChosen, Ticket, db
 
 
 WAITING_LIST = text("""
@@ -129,3 +129,16 @@ def queue_position(ticket_id):
     """Return (position, in_line) for a waiting ticket, or (None, None) otherwise."""
     row = db.session.execute(POSITION, {"ticket_id": ticket_id}).first()
     return (row.position, row.in_line) if row else (None, None)
+
+
+def estimated_wait_minutes(ticket):
+    """Estimate the wait from the services requested by earlier waiting tickets."""
+    return db.session.scalar(
+        db.select(func.coalesce(func.sum(Service.estimated_duration), 0))
+        .join(ServicesChosen, ServicesChosen.service_id == Service.id)
+        .join(Ticket, Ticket.id == ServicesChosen.ticket_id)
+        .where(
+            Ticket.status == "waiting",
+            Ticket.id < ticket.id,
+        )
+    )
