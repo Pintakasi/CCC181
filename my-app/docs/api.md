@@ -437,3 +437,57 @@ The response has no body.
   "title": "Not Found"
 }
 ```
+
+## Ticket lookup by code
+
+### Get a ticket by its ticket code
+
+`GET /api/v1/tickets/by-code/{ticket_code}`
+
+Find a ticket using the ticket code shown to the customer. This returns the
+same ticket representation as `GET /api/v1/tickets/{ticket_id}`.
+
+**Parameters**
+
+- `ticket_code` — required path parameter. The exact ticket code. URL-encode
+  the value if it contains characters that need encoding.
+- Query parameters: none.
+- Request body: none.
+
+Example request:
+
+```http
+GET /api/v1/tickets/by-code/UxlcssPY
+```
+
+**200 OK**
+
+```json
+{
+  "id": 13,
+  "ticket_code": "UxlcssPY",
+  "status": "waiting",
+  "services": [
+    {
+      "id": 3,
+      "name": "Battery Replacement",
+      "estimated_duration": 45,
+      "active": true
+    }
+  ],
+  "position": 1,
+  "in_line": 1,
+  "estimated_wait_minutes": 0,
+  "created_at": "2026-11-28T10:09:57.182620+00:00",
+  "called_at": null
+}
+```
+
+**404 Not Found**
+
+```json
+{
+  "title": "Not Found",
+  "status": 404
+}
+```

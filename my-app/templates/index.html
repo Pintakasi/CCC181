@@ -5,4 +5,21 @@
 
   <h1>Hello! Welcome to Fix Point</h1>
   <a class="btn btn-primary btn-lg" href="{{ url_for('join_form') }}">Join queue</a>
+
+  <section class="card mt-4" aria-labelledby="ticket-lookup-heading">
+    <div class="card-body">
+      <h2 id="ticket-lookup-heading" class="h4">Already joined the queue?</h2>
+      <p>Enter your ticket code to view your place in the queue and current status.</p>
+      <form method="post" action="{{ url_for('ticket_lookup') }}" class="row g-2">
+        <div class="col-12 col-sm-8">
+          <label for="ticket-code" class="form-label">Ticket code</label>
+          <input id="ticket-code" name="ticket_code" type="text" maxlength="20"
+                 class="form-control" autocomplete="off" required>
+        </div>
+        <div class="col-12 col-sm-4 d-flex align-items-end">
+          <button type="submit" class="btn btn-outline-primary w-100">View ticket</button>
+        </div>
+      </form>
+    </div>
+  </section>
 {% endblock %}

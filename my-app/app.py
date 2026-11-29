@@ -83,6 +83,21 @@ def index():
     return render_template("index.html")
 
 
+@app.post("/queue/lookup")
+def ticket_lookup():
+    ticket_code = request.form.get("ticket_code", "").strip()
+    ticket_data = db.session.scalar(
+        db.select(Ticket).where(Ticket.ticket_code == ticket_code)
+    )
+    if ticket_data is None:
+        flash(
+            "We could not find a ticket with that code. Check it and try again.",
+            "danger",
+        )
+        return redirect(url_for("index"))
+    return redirect(url_for("ticket", ticket_id=ticket_data.id))
+
+
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)

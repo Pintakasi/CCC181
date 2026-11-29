@@ -308,6 +308,20 @@ def get_ticket(ticket_id):
     return ticket_json(ticket)
 
 
+@api.get("/tickets/by-code/<string:ticket_code>")
+def get_ticket_by_code(ticket_code):
+    ticket = db.session.scalar(
+        db.select(Ticket)
+        .options(
+            selectinload(Ticket.chosen_services).selectinload(ServicesChosen.service)
+        )
+        .where(Ticket.ticket_code == ticket_code)
+    )
+    if ticket is None:
+        return problem(404, "Not Found")
+    return ticket_json(ticket)
+
+
 @api.post("/tickets")
 def create_ticket():
     data, body_error = _request_data()
