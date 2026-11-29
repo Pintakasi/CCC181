@@ -74,6 +74,8 @@ The Flask debug server is for local development only; do not use it to deploy th
 
 See [`docs/week3/`](docs/week3/) for the personas, wireframes, design feedback, Lighthouse accessibility results, and usability test summary.
 
+See [`docs/api.md`](docs/api.md) for the REST API endpoints and request/response details.
+
 
 ##Requirements
 [`docs/requirements.md/`](docs/week3/requirements.md)

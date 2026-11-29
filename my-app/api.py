@@ -1,6 +1,3 @@
-import secrets
-import string
-
 from flask import Blueprint, current_app, request, url_for
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -17,6 +14,7 @@ from models import (
     db,
 )
 from queries import call_next, estimated_wait_minutes, queue_position
+from utils import generate_ticket_code
 from validation import is_valid_email, is_valid_phone
 
 
@@ -90,11 +88,6 @@ def parse_integer_argument(name, default):
         return int(value), None
     except ValueError:
         return None, f"{name} must be an integer."
-
-
-def _ticket_code():
-    characters = string.ascii_letters + string.digits
-    return "".join(secrets.choice(characters) for _ in range(8))
 
 
 def _request_data():
@@ -359,7 +352,7 @@ def create_ticket():
                 customer.email = values["email"]
 
         ticket = Ticket(
-            ticket_code=_ticket_code(),
+            ticket_code=generate_ticket_code(),
             status="waiting",
             description=values["description"],
             customer_id=customer.id,
@@ -446,7 +439,7 @@ def delete_ticket(ticket_id):
         return problem(409, "The ticket could not be deleted.")
     return "", 204
 
-
+""" Wala ni sya gamit kay ang app kay nag base ug global queue, dili queue per service, gi butang lang ni sya for future purposes """
 @api.post("/services/<int:service_id>/call-next")
 def api_call_next(service_id):
     service = db.session.get(Service, service_id)

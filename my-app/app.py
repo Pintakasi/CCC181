@@ -1,6 +1,4 @@
 import os
-import secrets
-import string
 from datetime import timedelta, timezone
 
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
@@ -22,6 +20,7 @@ from queries import (
     waiting_list,
 )
 from validation import is_valid_email, is_valid_phone
+from utils import generate_ticket_code
 PH_TIME = timezone(timedelta(hours=8))
 
 load_dotenv()
@@ -121,10 +120,11 @@ def leave_queue(ticket_id):
     return redirect(url_for("index"))
 
 
-@app.route("/hello")
-def hello():
-    # The plain-string version from the Routes slide.
-    return "Hello, CCC181!"
+# UNUSED DEMO ROUTE: not referenced by the application templates or workflow.
+# Kept commented out for reference.
+# @app.route("/hello")
+# def hello():
+#     return "Hello, CCC181!"
 
 
 if __name__ == "__main__":
@@ -456,11 +456,3 @@ def delete_ticket(ticket_id):
 
     flash(f"Ticket {ticket_code} was deleted.", "info")
     return redirect(url_for("staff_dashboard", **redirect_args))
-
-
-
-#Helper function: Generates generate a cryptographically secure random 8-character string.
-
-def generate_ticket_code():
-    characters = string.ascii_letters + string.digits
-    return ''.join(secrets.choice(characters) for _ in range(8))
