@@ -86,6 +86,12 @@ class DevicePhoto(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     photo = db.Column(db.LargeBinary, nullable=False)
+    mime_type = db.Column(
+        db.String(100),
+        nullable=False,
+        default="application/octet-stream",
+        server_default="application/octet-stream",
+    )
     ticket_id = db.Column(
         db.Integer,
         db.ForeignKey("tickets.id", ondelete="CASCADE"),

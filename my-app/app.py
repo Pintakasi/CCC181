@@ -3,6 +3,7 @@ from datetime import timedelta, timezone
 
 from flask import (
     Flask,
+    Response,
     abort,  # returns HTTP errors
     flash,  # displays temporary messages
     redirect,
@@ -249,7 +250,10 @@ def join():
             selected_services=selected_services,
         ), 503
 
-    photo_data = [photo.read() for photo in uploaded_photos]
+    photo_data = [
+        (photo.read(), photo.mimetype)
+        for photo in uploaded_photos
+    ]
     try:
         if contact_method == "email":
             normalized_email = contact.lower()
@@ -295,8 +299,8 @@ def join():
             for service in services
         )
         db.session.add_all(
-            DevicePhoto(photo=data, ticket_id=new_ticket.id)
-            for data in photo_data
+            DevicePhoto(photo=data, mime_type=mime_type, ticket_id=new_ticket.id)
+            for data, mime_type in photo_data
         )
         db.session.commit()
     except SQLAlchemyError:
@@ -332,6 +336,75 @@ def staff_dashboard():
         services=all_services(),
         selected=service_id,
         next_ticket=next_ticket,
+    )
+
+
+@app.get("/staff/tickets/<int:ticket_id>/details.json")
+def staff_ticket_details(ticket_id):
+    ticket_data = db.session.scalar(
+        db.select(Ticket)
+        .options(selectinload(Ticket.customer), selectinload(Ticket.photos))
+        .where(Ticket.id == ticket_id)
+    )
+    if ticket_data is None:
+        abort(404)
+
+    customer = ticket_data.customer
+    return {
+        "ticket_code": ticket_data.ticket_code,
+        "description": ticket_data.description,
+        "contact": {
+            "phone_number": customer.phone_number,
+            "email": customer.email,
+        },
+        "photos": [
+            {
+                "url": url_for(
+                    "staff_ticket_photo",
+                    ticket_id=ticket_data.id,
+                    photo_id=photo.id,
+                )
+            }
+            for photo in ticket_data.photos
+        ],
+    }
+
+
+@app.get("/staff/tickets/<int:ticket_id>/photos/<int:photo_id>")
+def staff_ticket_photo(ticket_id, photo_id):
+    photo = db.session.scalar(
+        db.select(DevicePhoto).where(
+            DevicePhoto.ticket_id == ticket_id,
+            DevicePhoto.id == photo_id,
+        )
+    )
+    if photo is None:
+        abort(404)
+
+    mime_type = photo.mime_type
+    if mime_type == "application/octet-stream":
+        image_signatures = (
+            (b"\x89PNG\r\n\x1a\n", "image/png"),
+            (b"\xff\xd8\xff", "image/jpeg"),
+            (b"GIF87a", "image/gif"),
+            (b"GIF89a", "image/gif"),
+            (b"RIFF", "image/webp"),
+            (b"BM", "image/bmp"),
+        )
+        mime_type = next(
+            (
+                detected_type
+                for signature, detected_type in image_signatures
+                if photo.photo.startswith(signature)
+                and (signature != b"RIFF" or photo.photo[8:12] == b"WEBP")
+            ),
+            mime_type,
+        )
+
+    return Response(
+        photo.photo,
+        mimetype=mime_type,
+        headers={"X-Content-Type-Options": "nosniff"},
     )
 
 

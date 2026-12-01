@@ -379,7 +379,11 @@ def create_ticket():
             for service in values["services"]
         )
         db.session.add_all(
-            DevicePhoto(photo=photo.read(), ticket_id=ticket.id)
+            DevicePhoto(
+                photo=photo.read(),
+                mime_type=photo.mimetype,
+                ticket_id=ticket.id,
+            )
             for photo in values["photos"]
         )
         db.session.commit()

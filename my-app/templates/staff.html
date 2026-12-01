@@ -39,7 +39,10 @@
         </thead>
         <tbody>
           {% for ticket in queue %}
-            <tr>
+            <tr class="staff-queue-row" tabindex="0"
+                aria-label="View details for ticket {{ ticket.ticket_code }}"
+                aria-haspopup="dialog"
+                data-ticket-details-url="{{ url_for('staff_ticket_details', ticket_id=ticket.id) }}">
               <th scope="row">
                 <a href="{{ url_for('ticket', ticket_id=ticket.id) }}">{{ ticket.ticket_code }}</a>
               </th>
@@ -108,4 +111,20 @@
       {% endif %}
     </button>
   </form>
+
+  <div class="modal fade" id="ticket-details-modal" tabindex="-1"
+       aria-labelledby="ticket-details-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="ticket-details-title">Ticket details</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"
+                  aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="ticket-details-body" aria-live="polite">
+          <p class="text-body-secondary mb-0">Select a ticket to view its details.</p>
+        </div>
+      </div>
+    </div>
+  </div>
 {% endblock %}
