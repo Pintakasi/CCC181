@@ -1,25 +1,48 @@
 {% extends "base.html" %}
 
+{% block title %}Welcome · Fix Point{% endblock %}
+
+{% block body_class %}landing-page{% endblock %}
+{% block main_class %}container flex-grow-1 d-flex flex-column justify-content-center py-4{% endblock %}
+
 {% block content %}
-  <!-- <p>Hello, {{ name }}!</p> -->
-
-  <h1>Hello! Welcome to Fix Point</h1>
-  <a class="btn btn-primary btn-lg" href="{{ url_for('join_form') }}">Join queue</a>
-
-  <section class="card mt-4" aria-labelledby="ticket-lookup-heading">
-    <div class="card-body">
-      <h2 id="ticket-lookup-heading" class="h4">Already joined the queue?</h2>
-      <p>Enter your ticket code to view your place in the queue and current status.</p>
-      <form method="post" action="{{ url_for('ticket_lookup') }}" class="row g-2">
-        <div class="col-12 col-sm-8">
-          <label for="ticket-code" class="form-label">Ticket code</label>
-          <input id="ticket-code" name="ticket_code" type="text" maxlength="20"
-                 class="form-control" autocomplete="off" required>
-        </div>
-        <div class="col-12 col-sm-4 d-flex align-items-end">
-          <button type="submit" class="btn btn-outline-primary w-100">View ticket</button>
-        </div>
-      </form>
+  <div class="landing-content">
+    <div class="text-center mb-4">
+      <div class="landing-brand-mark mb-3" aria-hidden="true">
+        <i class="bi bi-clipboard2-check"></i>
+      </div>
+      <p class="small text-uppercase fw-semibold text-secondary mb-2">Fix Point</p>
+      <h1 class="display-6 fw-bold mb-2">Welcome to Fix Point</h1>
+      <p class="text-body-secondary mb-0">A simpler way to get the help you need.</p>
     </div>
-  </section>
+
+    <section class="card landing-card border border-light-subtle shadow-sm rounded-4"
+             aria-labelledby="ticket-lookup-heading">
+      <div class="card-body p-4 p-sm-5">
+        <a class="btn btn-primary btn-lg landing-primary-action fw-semibold w-100 rounded-3 py-3"
+           href="{{ url_for('join_form') }}">
+          <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Join queue
+          <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+        </a>
+
+        <div class="landing-divider my-4" aria-hidden="true"><span>OR</span></div>
+
+        <h2 id="ticket-lookup-heading" class="h5 fw-bold mb-2">Check an existing ticket</h2>
+        <p class="text-body-secondary mb-3">
+          Enter your ticket code to see your place in line and current status.
+        </p>
+        <form method="post" action="{{ url_for('ticket_lookup') }}">
+          <label for="ticket-code" class="form-label fw-medium">Ticket code</label>
+          <div class="input-group input-group-lg">
+            <input id="ticket-code" name="ticket_code" type="text" maxlength="20"
+                   class="form-control font-monospace text-uppercase" autocomplete="off"
+                   placeholder="Enter code" required>
+            <button type="submit" class="btn btn-outline-secondary landing-lookup-action">
+              View ticket
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
 {% endblock %}
