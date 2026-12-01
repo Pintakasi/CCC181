@@ -1,14 +1,22 @@
 import os
 from datetime import timedelta, timezone
 
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Flask,
+    abort,  # returns HTTP errors
+    flash,  # displays temporary messages
+    redirect,
+    render_template,  # renders HTML
+    request,  # request object
+    url_for,  # generates a URL using a route's endpoint
+)
 
 #W4 Imports
-from dotenv import load_dotenv
-from flask_migrate import Migrate
-from sqlalchemy import func
+from dotenv import load_dotenv #loads .env variables
+from flask_migrate import Migrate #migrations manager
+from sqlalchemy import func #SQL functions
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload # Load the main records first, then load all their related records in one batch.
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
 from queries import call_next as call_next_ticket
@@ -21,6 +29,8 @@ from queries import (
 )
 from validation import is_valid_email, is_valid_phone
 from utils import generate_ticket_code
+from api import api
+
 PH_TIME = timezone(timedelta(hours=8))
 
 load_dotenv()
@@ -29,16 +39,13 @@ app = Flask(__name__)
 app.secret_key = "dev-only-change-me"
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
-app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
+app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1" #prints every SQL query it executes to the console/log
 
-db.init_app(app)
-migrate = Migrate(app, db)
-
-from api import api
-
+db.init_app(app) #	Connects the SQLAlchemy database
+migrate = Migrate(app, db)# Connects Flask-Migrate to thge app and database to manage database migrations.
 app.register_blueprint(api)
 
-
+#convert datetime value to PH time
 @app.template_filter("local")
 def local_time(value):
     """Show a database time in Philippine time, e.g. Oct 26, 08:01 AM."""
@@ -82,7 +89,7 @@ def seed():
 def index():
     return render_template("index.html")
 
-
+#Finds the customer's ticket so the customer can re-access after closing the browser
 @app.post("/queue/lookup")
 def ticket_lookup():
     ticket_code = request.form.get("ticket_code", "").strip()
@@ -91,13 +98,15 @@ def ticket_lookup():
     )
     if ticket_data is None:
         flash(
-            "We could not find a ticket with that code. Check it and try again.",
+            "Ticket not found, please try again!",
             "danger",
         )
         return redirect(url_for("index"))
     return redirect(url_for("ticket", ticket_id=ticket_data.id))
 
 
+#can be refactored to just render the ticket.html and create rest api to give the required data and call it inside ticket.html
+#Route for displaying myplace(ticket info)
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
@@ -111,7 +120,7 @@ def ticket(ticket_id):
         estimated_wait_minutes=estimated_wait_minutes(t),
     )
 
-
+#here
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
