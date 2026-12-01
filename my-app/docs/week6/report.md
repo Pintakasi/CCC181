@@ -17,7 +17,7 @@
    Date: Dec 1, 2026
 
 
-   PR LINK:
+   PR LINK: https://github.com/Pintakasi/CCC181/pull/6
 
 ## 2 Plan
 
