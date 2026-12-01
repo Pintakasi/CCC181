@@ -293,7 +293,6 @@ The table below summarizes the versioned REST API endpoints from the [Week 6 pla
 | `GET /api/v1/tickets/{id}` | Get a ticket's code, services, status, people ahead, and estimated wait | 200 | 404 | FR-02 |
 | `PATCH /api/v1/tickets/{id}` | Transition `waiting` to `called` or `left`, and `called` to `completed` or `no_show` | 200 | 404, 409, 422 | FR-03, FR-04, FR-05 |
 | `DELETE /api/v1/tickets/{id}` | Remove a mistaken ticket | 204 | 404 | No dedicated FR |
-| `POST /api/v1/services/{id}/call-next` | Call the oldest waiting ticket for a service | 200 | 404, 409 | FR-04 |
 | `POST /api/v1/services` | Add a repair service | 201 | 400, 409, 422 | No dedicated FR |
 | `PATCH /api/v1/services/{id}` | Update a repair service's name, estimated duration, or active status | 200 | 404, 409, 422 | No dedicated FR |
 | `DELETE /api/v1/services/{id}` | Delete a repair service that has no tickets | 204 | 404, 409 | No dedicated FR |
@@ -318,7 +317,7 @@ The table below summarizes the versioned REST API endpoints from the [Week 6 pla
 
 The most challenging part for me was implementing the given instructions because this was my first time developing a project using Python and its related frameworks, and I also struggled in testing concurrency and performance.
 
-## Declaration
+## 10 Declaration
 
 I used Github Copilot to assist me in understanding and implementing features/instructions
 
