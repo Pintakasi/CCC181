@@ -30,8 +30,8 @@
   </section>
 
   {% if services %}
-    <div class="table-responsive">
-      <table class="table table-striped table-hover align-middle">
+    <div class="table-responsive services-table-wrap">
+      <table class="table table-striped table-hover align-middle services-table">
         <caption>Services, current average duration, active status, and ticket count</caption>
         <thead>
           <tr>
@@ -47,18 +47,18 @@
           {% for s in services %}
             <tr>
               <th scope="row">{{ s.name }}</th>
-              <td>{{ s.estimated_duration }}</td>
-              <td>
+              <td data-label="Average minutes">{{ s.estimated_duration }}</td>
+              <td data-label="Active Status">
                 {% if s.active %}
                   <span class="badge text-bg-success">Active</span>
                 {% else %}
                   <span class="badge text-bg-secondary">Inactive</span>
                 {% endif %}
               </td>
-              <td>{{ s.tickets|length }}</td>
-              <td>
+              <td data-label="Tickets">{{ s.tickets|length }}</td>
+              <td data-label="Update service">
                 <form method="post" action="{{ url_for('service_edit', service_id=s.id) }}"
-                      class="row g-2 align-items-center">
+                      class="row g-2 align-items-center service-edit-form">
                   <div class="col-12 col-lg-5">
                     <label class="visually-hidden" for="service-name-{{ s.id }}">Name</label>
                     <input id="service-name-{{ s.id }}" name="name" type="text" maxlength="100"
@@ -79,8 +79,9 @@
                   </div>
                 </form>
               </td>
-              <td>
-                <form method="post" action="{{ url_for('service_delete', service_id=s.id) }}"
+              <td data-label="Actions">
+                <form method="post" class="service-delete-form"
+                      action="{{ url_for('service_delete', service_id=s.id) }}"
                       data-confirm="Delete service {{ s.name }}? This cannot be undone.">
                   <button type="submit" class="btn btn-sm btn-outline-danger"
                           {% if s.tickets %}aria-describedby="service-delete-help-{{ s.id }}"{% endif %}>
