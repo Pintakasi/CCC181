@@ -1,5 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import CheckConstraint, func, true
+from sqlalchemy import CheckConstraint, Index, func, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 
@@ -58,6 +58,7 @@ class Ticket(db.Model):
         db.Integer,
         db.ForeignKey("customers.id", ondelete="RESTRICT"),
         nullable=False,
+        index=True,
     )
     assigned_technician_id = db.Column(
         db.Integer,
@@ -70,6 +71,8 @@ class Ticket(db.Model):
             "status IN ('waiting', 'called', 'completed', 'no_show', 'left')",
             name="ticket_status_valid",
         ),
+        Index("ix_tickets_waiting_created_at_id", "created_at", "id", postgresql_where=text("status = 'waiting'")),
+        Index("ix_tickets_created_at", "created_at"),
     )
 
     customer = db.relationship("Customer", back_populates="tickets")
@@ -83,6 +86,12 @@ class DevicePhoto(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     photo = db.Column(db.LargeBinary, nullable=False)
+    mime_type = db.Column(
+        db.String(100),
+        nullable=False,
+        default="application/octet-stream",
+        server_default="application/octet-stream",
+    )
     ticket_id = db.Column(
         db.Integer,
         db.ForeignKey("tickets.id", ondelete="CASCADE"),
@@ -94,6 +103,11 @@ class DevicePhoto(db.Model):
 
 class ServicesChosen(db.Model):
     __tablename__ = "services_chosen"
+
+    __table_args__ = (
+        Index("ix_services_chosen_ticket_service", "ticket_id", "service_id"),
+        Index("ix_services_chosen_service_ticket", "service_id", "ticket_id"),
+    )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     service_id = db.Column(

@@ -1,25 +1,37 @@
 import os
-import re
-import secrets
-import string
 from datetime import timedelta, timezone
 
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Flask,
+    Response,
+    abort,  # returns HTTP errors
+    flash,  # displays temporary messages
+    redirect,
+    render_template,  # renders HTML
+    request,  # request object
+    url_for,  # generates a URL using a route's endpoint
+)
 
 #W4 Imports
-from dotenv import load_dotenv
-from flask_migrate import Migrate
-from sqlalchemy import func
+from dotenv import load_dotenv #loads .env variables
+from flask_migrate import Migrate #migrations manager
+from sqlalchemy import func #SQL functions
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload # Load the main records first, then load all their related records in one batch.
 
 from models import Customer, Technician, Service, Ticket, ServicesChosen, DevicePhoto, db
-
-EMAIL_PATTERN = re.compile(
-    r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
-    r"@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+"
+from queries import call_next as call_next_ticket
+from queries import (
+    daily_summary,
+    estimated_wait_minutes,
+    queue_position,
+    services_today,
+    waiting_list,
 )
+from validation import is_valid_email, is_valid_phone
+from utils import generate_ticket_code
+from api import TICKET_STATUSES, api
+
 PH_TIME = timezone(timedelta(hours=8))
 
 load_dotenv()
@@ -28,12 +40,13 @@ app = Flask(__name__)
 app.secret_key = "dev-only-change-me"
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
-app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
+app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1" #prints every SQL query it executes to the console/log
 
-db.init_app(app)
-migrate = Migrate(app, db)
+db.init_app(app) #	Connects the SQLAlchemy database
+migrate = Migrate(app, db)# Connects Flask-Migrate to thge app and database to manage database migrations.
+app.register_blueprint(api)
 
-
+#convert datetime value to PH time
 @app.template_filter("local")
 def local_time(value):
     """Show a database time in Philippine time, e.g. Oct 26, 08:01 AM."""
@@ -73,50 +86,50 @@ def seed():
 
 
 
-def people_ahead(ticket):
-    return db.session.scalar(
-        db.select(func.count(Ticket.id)).where(
-            Ticket.status == "waiting",
-            Ticket.id < ticket.id,
-        )
-    )
-
-
-def estimated_wait_minutes(ticket):
-    return db.session.scalar(
-        db.select(func.coalesce(func.sum(Service.estimated_duration), 0))
-        .join(ServicesChosen, ServicesChosen.service_id == Service.id)
-        .join(Ticket, Ticket.id == ServicesChosen.ticket_id)
-        .where(
-            Ticket.status == "waiting",
-            Ticket.id < ticket.id,
-        )
-    )
-
-
 @app.route("/")
 def index():
     return render_template("index.html")
 
+#Finds the customer's ticket so the customer can re-access after closing the browser
+@app.post("/queue/lookup")
+def ticket_lookup():
+    ticket_code = request.form.get("ticket_code", "").strip()
+    ticket_data = db.session.scalar(
+        db.select(Ticket).where(Ticket.ticket_code == ticket_code)
+    )
+    if ticket_data is None:
+        flash(
+            "Ticket not found, please try again!",
+            "danger",
+        )
+        return redirect(url_for("index"))
+    return redirect(url_for("ticket", ticket_id=ticket_data.id))
 
+
+#can be refactored to just render the ticket.html and create rest api to give the required data and call it inside ticket.html
+#Route for displaying myplace(ticket info)
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     return render_template(
         "ticket.html",
         ticket=t,
         services=[chosen.service for chosen in t.chosen_services],
-        ahead=people_ahead(t),
+        position=position,
+        in_line=in_line,
         estimated_wait_minutes=estimated_wait_minutes(t),
     )
 
-
+#here
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
+    position, in_line = queue_position(t.id)
     return {
         "status": t.status,
-        "ahead": people_ahead(t),
+        "position": position,
+        "in_line": in_line,
         "estimated_wait_minutes": estimated_wait_minutes(t),
     }
 
@@ -132,10 +145,11 @@ def leave_queue(ticket_id):
     return redirect(url_for("index"))
 
 
-@app.route("/hello")
-def hello():
-    # The plain-string version from the Routes slide.
-    return "Hello, CCC181!"
+# UNUSED DEMO ROUTE: not referenced by the application templates or workflow.
+# Kept commented out for reference.
+# @app.route("/hello")
+# def hello():
+#     return "Hello, CCC181!"
 
 
 if __name__ == "__main__":
@@ -178,22 +192,9 @@ def join():
     elif len(name) > 100:
         errors["name"] = "Name must be 100 characters or fewer."
     if contact_method == "email":
-        local_part = contact.partition("@")[0]
-        if (
-            len(contact) > 255
-            or not EMAIL_PATTERN.fullmatch(contact)
-            or len(local_part) > 64
-            or ".." in local_part
-            or local_part.startswith(".")
-            or local_part.endswith(".")
-        ):
+        if not is_valid_email(contact):
             errors["email"] = "Enter a valid email address."
-    elif contact_method != "phone" or not (
-        len(contact) == 11
-        and contact.startswith("09")
-        and contact.isascii()
-        and contact.isdigit()
-    ):
+    elif contact_method != "phone" or not is_valid_phone(contact):
         errors["contact"] = "Please enter a valid cellphone number."
 
     service_ids = []
@@ -249,7 +250,10 @@ def join():
             selected_services=selected_services,
         ), 503
 
-    photo_data = [photo.read() for photo in uploaded_photos]
+    photo_data = [
+        (photo.read(), photo.mimetype)
+        for photo in uploaded_photos
+    ]
     try:
         if contact_method == "email":
             normalized_email = contact.lower()
@@ -295,8 +299,8 @@ def join():
             for service in services
         )
         db.session.add_all(
-            DevicePhoto(photo=data, ticket_id=new_ticket.id)
-            for data in photo_data
+            DevicePhoto(photo=data, mime_type=mime_type, ticket_id=new_ticket.id)
+            for data, mime_type in photo_data
         )
         db.session.commit()
     except SQLAlchemyError:
@@ -321,27 +325,106 @@ def staff_dashboard():
     if service_id is not None:
         db.get_or_404(Service, service_id)
 
-    queue_query = db.select(Ticket).where(Ticket.status.in_(("waiting", "called")))
-    if service_id is not None:
-        matching_ticket_ids = db.select(ServicesChosen.ticket_id).where(
-            ServicesChosen.service_id == service_id
-        )
-        queue_query = queue_query.where(Ticket.id.in_(matching_ticket_ids))
+    status_filter = request.args.get("status", "active")
+    valid_status_filters = {"active", "all", *TICKET_STATUSES}
+    if status_filter not in valid_status_filters:
+        abort(400, description="Unknown ticket status filter.")
 
-    queue = db.session.scalars(
-        queue_query.options(
-            selectinload(Ticket.customer),
-            selectinload(Ticket.chosen_services).selectinload(ServicesChosen.service),
-        ).order_by(Ticket.created_at, Ticket.id)
-    ).all()
-    next_ticket = next((ticket for ticket in queue if ticket.status == "waiting"), None)
+    queue = waiting_list(service_id, status_filter)
+    next_ticket = next(
+        (ticket for ticket in waiting_list() if ticket["status"] == "waiting"),
+        None,
+    )
     return render_template(
         "staff.html",
         queue=queue,
         services=all_services(),
         selected=service_id,
+        selected_status=status_filter,
+        ticket_statuses=sorted(TICKET_STATUSES),
         next_ticket=next_ticket,
     )
+
+
+@app.get("/staff/tickets/<int:ticket_id>/details.json")
+def staff_ticket_details(ticket_id):
+    ticket_data = db.session.scalar(
+        db.select(Ticket)
+        .options(selectinload(Ticket.customer), selectinload(Ticket.photos))
+        .where(Ticket.id == ticket_id)
+    )
+    if ticket_data is None:
+        abort(404)
+
+    customer = ticket_data.customer
+    return {
+        "ticket_code": ticket_data.ticket_code,
+        "status": ticket_data.status,
+        "created_at": ticket_data.created_at.isoformat(),
+        "description": ticket_data.description,
+        "contact": {
+            "phone_number": customer.phone_number,
+            "email": customer.email,
+        },
+        "photos": [
+            {
+                "url": url_for(
+                    "staff_ticket_photo",
+                    ticket_id=ticket_data.id,
+                    photo_id=photo.id,
+                )
+            }
+            for photo in ticket_data.photos
+        ],
+    }
+
+
+@app.get("/staff/tickets/<int:ticket_id>/photos/<int:photo_id>")
+def staff_ticket_photo(ticket_id, photo_id):
+    photo = db.session.scalar(
+        db.select(DevicePhoto).where(
+            DevicePhoto.ticket_id == ticket_id,
+            DevicePhoto.id == photo_id,
+        )
+    )
+    if photo is None:
+        abort(404)
+
+    mime_type = photo.mime_type
+    if mime_type == "application/octet-stream":
+        image_signatures = (
+            (b"\x89PNG\r\n\x1a\n", "image/png"),
+            (b"\xff\xd8\xff", "image/jpeg"),
+            (b"GIF87a", "image/gif"),
+            (b"GIF89a", "image/gif"),
+            (b"RIFF", "image/webp"),
+            (b"BM", "image/bmp"),
+        )
+        mime_type = next(
+            (
+                detected_type
+                for signature, detected_type in image_signatures
+                if photo.photo.startswith(signature)
+                and (signature != b"RIFF" or photo.photo[8:12] == b"WEBP")
+            ),
+            mime_type,
+        )
+
+    return Response(
+        photo.photo,
+        mimetype=mime_type,
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+    )
+
 
 # Manage services 
 @app.get("/staff/services")
@@ -416,11 +499,23 @@ def service_delete(service_id):
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
 def staff_action(ticket_id, action):
-    new_status = {"call": "called", "serve": "completed", "no-show": "no_show"}.get(action)
+    new_status = {"serve": "completed", "no-show": "no_show"}.get(action)
     if new_status is None:
         abort(404)
 
     ticket_data = db.get_or_404(Ticket, ticket_id)
+    service_id = request.form.get("service_id", type=int)
+    status_filter = request.form.get("status", "active")
+    redirect_args = {}
+    if service_id is not None:
+        redirect_args["service_id"] = service_id
+    if status_filter in {"all", *TICKET_STATUSES} and status_filter != "active":
+        redirect_args["status"] = status_filter
+
+    if new_status == "no_show" and ticket_data.status != "called":
+        flash("Only called tickets can be marked as didn't arrive.", "warning")
+        return redirect(url_for("staff_dashboard", **redirect_args))
+
     ticket_data.status = new_status
     if new_status == "called":
         ticket_data.called_at = func.now()
@@ -430,11 +525,9 @@ def staff_action(ticket_id, action):
         db.session.rollback()
         app.logger.exception("Failed to update ticket %s status.", ticket_id)
         flash("The ticket status could not be updated. Please try again.", "danger")
-        return redirect(url_for("staff_dashboard"))
+        return redirect(url_for("staff_dashboard", **redirect_args))
 
     flash(f"Ticket {ticket_data.ticket_code} marked {new_status.replace('_', ' ')}.", "info")
-    service_id = request.form.get("service_id", type=int)
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
     return redirect(url_for("staff_dashboard", **redirect_args))
 
 # --------END------------
@@ -443,35 +536,26 @@ def staff_action(ticket_id, action):
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .filter_by(status="waiting")
-        .order_by(Ticket.created_at)
-        .limit(1)
-    )
+    status_filter = request.form.get("status", "active")
+    redirect_args = {}
     if service_id is not None:
-        matching_ticket_ids = db.select(ServicesChosen.ticket_id).where(
-            ServicesChosen.service_id == service_id
-        )
-        stmt = stmt.where(Ticket.id.in_(matching_ticket_ids))
+        redirect_args["service_id"] = service_id
+    if status_filter in {"all", *TICKET_STATUSES} and status_filter != "active":
+        redirect_args["status"] = status_filter
 
-    ticket_data = db.session.scalar(stmt)
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
-    if ticket_data is None:
-        flash("There are no waiting tickets to call.", "info")
-        return redirect(url_for("staff_dashboard", **redirect_args))
-
-    ticket_data.status = "called"
-    ticket_data.called_at = func.now()
+    if service_id is not None:
+        db.get_or_404(Service, service_id)
     try:
-        db.session.commit()
+        ticket_data = call_next_ticket()
     except SQLAlchemyError:
-        db.session.rollback()
-        app.logger.exception("Failed to call the next waiting ticket.")
+        app.logger.exception("Failed to call the next ticket in the shared queue.")
         flash("The next ticket could not be called. Please try again.", "danger")
         return redirect(url_for("staff_dashboard", **redirect_args))
 
-    flash(f"Ticket {ticket_data.ticket_code} marked called.", "info")
+    if ticket_data is None:
+        flash("There are no waiting tickets.", "info")
+    else:
+        flash(f"Ticket #{ticket_data.id} called.", "info")
     return redirect(url_for("staff_dashboard", **redirect_args))
 
 
@@ -480,7 +564,12 @@ def delete_ticket(ticket_id):
     ticket_data = db.get_or_404(Ticket, ticket_id)
     ticket_code = ticket_data.ticket_code
     service_id = request.form.get("service_id", type=int)
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
+    status_filter = request.form.get("status", "active")
+    redirect_args = {}
+    if service_id is not None:
+        redirect_args["service_id"] = service_id
+    if status_filter in {"all", *TICKET_STATUSES} and status_filter != "active":
+        redirect_args["status"] = status_filter
 
     db.session.delete(ticket_data)
     try:
@@ -493,11 +582,3 @@ def delete_ticket(ticket_id):
 
     flash(f"Ticket {ticket_code} was deleted.", "info")
     return redirect(url_for("staff_dashboard", **redirect_args))
-
-
-
-#Helper function: Generates generate a cryptographically secure random 8-character string.
-
-def generate_ticket_code():
-    characters = string.ascii_letters + string.digits
-    return ''.join(secrets.choice(characters) for _ in range(8))

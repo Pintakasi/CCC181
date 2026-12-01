@@ -9,6 +9,7 @@ Fix Point is a Flask-based queue management prototype for a cellphone repair sho
 - Automatically refresh ticket status and queue count while the ticket page is open.
 - View and filter the staff queue by service.
 - Call the next waiting customer, mark customers served, or record a no-show.
+- Review daily ticket summaries and today's ticket counts and average waits by service.
 - Responsive pages built with Jinja templates, custom CSS, and Bootstrap.
 
 ## Project structure
@@ -40,7 +41,9 @@ my-app/
 | `GET` | `/queue/<ticket_id>/status.json` | Return the latest ticket status and people-ahead count |
 | `POST` | `/queue/<ticket_id>/leave` | Leave the queue |
 | `GET` | `/staff` | View the staff dashboard; optionally filter with `?service_id=<id>` |
-| `POST` | `/staff/tickets/<ticket_id>/<action>` | Update a ticket with `call`, `serve`, or `no-show` |
+| `POST` | `/staff/call-next` | Atomically call the oldest waiting ticket in the shared queue |
+| `GET` | `/staff/reports` | View daily summaries and today's ticket totals by service |
+| `POST` | `/staff/tickets/<ticket_id>/<action>` | Update a called ticket with `serve` or `no-show` |
 | `GET` | `/hello` | Return a simple Flask greeting |
 
 ## Run the app
@@ -70,6 +73,8 @@ The Flask debug server is for local development only; do not use it to deploy th
 ## Project documentation
 
 See [`docs/week3/`](docs/week3/) for the personas, wireframes, design feedback, Lighthouse accessibility results, and usability test summary.
+
+See [`docs/api.md`](docs/api.md) for the REST API endpoints and request/response details.
 
 
 ##Requirements

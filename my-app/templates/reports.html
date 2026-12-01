@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Reports · Fix Point{% endblock %}
+
+{% block content %}
+  <h1 class="h2 mb-4">Reports</h1>
+
+  {% if not days %}
+    <div class="alert alert-light border" role="status">
+      No tickets yet. Reports will appear here after customers join the queue.
+    </div>
+  {% endif %}
+
+  <section class="mb-5" aria-labelledby="daily-summary-heading">
+    <h2 id="daily-summary-heading" class="h4">Daily summary</h2>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <caption>Ticket totals for the last 7 days</caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Joined</th>
+            <th scope="col">Served</th>
+            <th scope="col">No-show</th>
+            <th scope="col">Left</th>
+            <th scope="col">Served %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day in days %}
+            <tr>
+              <th scope="row">{{ day.day }}</th>
+              <td>{{ day.joined }}</td>
+              <td>{{ day.served }}</td>
+              <td>{{ day.no_show }}</td>
+              <td>{{ day.left_queue }}</td>
+              <td>{{ day.served_pct }}%</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="text-body-secondary">No daily totals to show.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="services-today-heading">
+    <h2 id="services-today-heading" class="h4">Today by service</h2>
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <caption>Tickets created today and their average wait before being called</caption>
+        <thead>
+          <tr>
+            <th scope="col">Service</th>
+            <th scope="col">Tickets</th>
+            <th scope="col">Average wait</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for service in services %}
+            <tr>
+              <th scope="row">{{ service.name }}</th>
+              <td>{{ service.tickets }}</td>
+              <td>
+                {% if service.avg_wait is not none %}
+                  {{ (service.avg_wait.total_seconds() // 60)|int }} min
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="3" class="text-body-secondary">No services to show.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}
