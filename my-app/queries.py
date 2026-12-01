@@ -23,7 +23,11 @@ WAITING_LIST = text("""
     JOIN customers AS c ON c.id = t.customer_id
     LEFT JOIN services_chosen AS sc ON sc.ticket_id = t.id
     LEFT JOIN services AS s ON s.id = sc.service_id
-    WHERE t.status IN ('waiting', 'called')
+    WHERE (
+          :status_filter = 'all'
+          OR (:status_filter = 'active' AND t.status IN ('waiting', 'called'))
+          OR t.status = :status_filter
+      )
       AND (
           CAST(:service_id AS integer) IS NULL
           OR EXISTS (
@@ -38,10 +42,10 @@ WAITING_LIST = text("""
 """)
 
 
-def waiting_list(service_id=None):
+def waiting_list(service_id=None, status_filter="active"):
     return db.session.execute(
         WAITING_LIST,
-        {"service_id": service_id},
+        {"service_id": service_id, "status_filter": status_filter},
     ).mappings().all()
 
 

@@ -30,7 +30,7 @@ from queries import (
 )
 from validation import is_valid_email, is_valid_phone
 from utils import generate_ticket_code
-from api import api
+from api import TICKET_STATUSES, api
 
 PH_TIME = timezone(timedelta(hours=8))
 
@@ -325,7 +325,12 @@ def staff_dashboard():
     if service_id is not None:
         db.get_or_404(Service, service_id)
 
-    queue = waiting_list(service_id)
+    status_filter = request.args.get("status", "active")
+    valid_status_filters = {"active", "all", *TICKET_STATUSES}
+    if status_filter not in valid_status_filters:
+        abort(400, description="Unknown ticket status filter.")
+
+    queue = waiting_list(service_id, status_filter)
     next_ticket = next(
         (ticket for ticket in waiting_list() if ticket["status"] == "waiting"),
         None,
@@ -335,6 +340,8 @@ def staff_dashboard():
         queue=queue,
         services=all_services(),
         selected=service_id,
+        selected_status=status_filter,
+        ticket_statuses=sorted(TICKET_STATUSES),
         next_ticket=next_ticket,
     )
 
@@ -497,6 +504,18 @@ def staff_action(ticket_id, action):
         abort(404)
 
     ticket_data = db.get_or_404(Ticket, ticket_id)
+    service_id = request.form.get("service_id", type=int)
+    status_filter = request.form.get("status", "active")
+    redirect_args = {}
+    if service_id is not None:
+        redirect_args["service_id"] = service_id
+    if status_filter in {"all", *TICKET_STATUSES} and status_filter != "active":
+        redirect_args["status"] = status_filter
+
+    if new_status == "no_show" and ticket_data.status != "called":
+        flash("Only called tickets can be marked as didn't arrive.", "warning")
+        return redirect(url_for("staff_dashboard", **redirect_args))
+
     ticket_data.status = new_status
     if new_status == "called":
         ticket_data.called_at = func.now()
@@ -506,11 +525,9 @@ def staff_action(ticket_id, action):
         db.session.rollback()
         app.logger.exception("Failed to update ticket %s status.", ticket_id)
         flash("The ticket status could not be updated. Please try again.", "danger")
-        return redirect(url_for("staff_dashboard"))
+        return redirect(url_for("staff_dashboard", **redirect_args))
 
     flash(f"Ticket {ticket_data.ticket_code} marked {new_status.replace('_', ' ')}.", "info")
-    service_id = request.form.get("service_id", type=int)
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
     return redirect(url_for("staff_dashboard", **redirect_args))
 
 # --------END------------
@@ -519,6 +536,13 @@ def staff_action(ticket_id, action):
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
+    status_filter = request.form.get("status", "active")
+    redirect_args = {}
+    if service_id is not None:
+        redirect_args["service_id"] = service_id
+    if status_filter in {"all", *TICKET_STATUSES} and status_filter != "active":
+        redirect_args["status"] = status_filter
+
     if service_id is not None:
         db.get_or_404(Service, service_id)
     try:
@@ -526,14 +550,12 @@ def call_next():
     except SQLAlchemyError:
         app.logger.exception("Failed to call the next ticket in the shared queue.")
         flash("The next ticket could not be called. Please try again.", "danger")
-        redirect_args = {"service_id": service_id} if service_id is not None else {}
         return redirect(url_for("staff_dashboard", **redirect_args))
 
     if ticket_data is None:
         flash("There are no waiting tickets.", "info")
     else:
         flash(f"Ticket #{ticket_data.id} called.", "info")
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
     return redirect(url_for("staff_dashboard", **redirect_args))
 
 
@@ -542,7 +564,12 @@ def delete_ticket(ticket_id):
     ticket_data = db.get_or_404(Ticket, ticket_id)
     ticket_code = ticket_data.ticket_code
     service_id = request.form.get("service_id", type=int)
-    redirect_args = {"service_id": service_id} if service_id is not None else {}
+    status_filter = request.form.get("status", "active")
+    redirect_args = {}
+    if service_id is not None:
+        redirect_args["service_id"] = service_id
+    if status_filter in {"all", *TICKET_STATUSES} and status_filter != "active":
+        redirect_args["status"] = status_filter
 
     db.session.delete(ticket_data)
     try:

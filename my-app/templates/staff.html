@@ -19,15 +19,34 @@
         {% endfor %}
       </select>
     </div>
+    <div class="col-12 col-sm-8 col-md-4">
+      <label for="status" class="form-label">Filter by status</label>
+      <select id="status" name="status" class="form-select">
+        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
+          Active queue (waiting and called)
+        </option>
+        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>
+          All statuses
+        </option>
+        {% for status in ticket_statuses %}
+          <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>
+            {{ status.replace('_', ' ')|title }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
     <div class="col-auto">
       <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </div>
+    <div class="col-auto">
+      <a class="btn btn-link" href="{{ url_for('staff_dashboard') }}">Clear filters</a>
     </div>
   </form>
 
   {% if queue %}
     <div class="table-responsive">
       <table class="table table-striped table-hover align-middle staff-queue-table">
-        <caption>Waiting and called customers, in ticket-number order</caption>
+        <caption>Customers matching the selected filters, in ticket-number order</caption>
         <thead>
           <tr>
             <th scope="col">Ticket</th>
@@ -49,8 +68,8 @@
               <td>{{ ticket.customer_name }}</td>
               <td>{{ ticket.service_names }}</td>
               <td>
-                <span class="badge text-bg-{% if ticket.status == 'waiting' %}warning{% else %}primary{% endif %}">
-                  {{ ticket.status }}
+                <span class="badge text-bg-{% if ticket.status == 'waiting' %}warning{% elif ticket.status == 'called' %}primary{% elif ticket.status == 'completed' %}success{% elif ticket.status == 'no_show' %}danger{% else %}secondary{% endif %}">
+                  {{ ticket.status.replace('_', ' ') }}
                 </span>
                 {% if ticket.waiting_long %}
                   <span class="badge text-bg-info">Waiting long</span>
@@ -64,6 +83,7 @@
                       {% if selected is not none %}
                         <input type="hidden" name="service_id" value="{{ selected }}">
                       {% endif %}
+                      <input type="hidden" name="status" value="{{ selected_status }}">
                       <button type="submit" class="btn btn-sm btn-success"
                               aria-label="Mark ticket {{ ticket.ticket_code }} as completed">Serve</button>
                     </form>
@@ -73,8 +93,16 @@
                     {% if selected is not none %}
                       <input type="hidden" name="service_id" value="{{ selected }}">
                     {% endif %}
-                    <button type="submit" class="btn btn-sm btn-outline-danger"
-                            aria-label="Mark ticket {{ ticket.ticket_code }} as no-show">Didn't Arrive</button>
+                    <input type="hidden" name="status" value="{{ selected_status }}">
+                    {% if ticket.status == 'called' %}
+                      <button type="submit" class="btn btn-sm btn-outline-danger"
+                              aria-label="Mark ticket {{ ticket.ticket_code }} as no-show">Didn't Arrive</button>
+                    {% else %}
+                      <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                              aria-disabled="true"
+                              aria-label="Ticket {{ ticket.ticket_code }} must be called before it can be marked no-show"
+                              title="Only called tickets can be marked as didn't arrive">Didn't Arrive</button>
+                    {% endif %}
                   </form>
                   <form method="post"
                         action="{{ url_for('delete_ticket', ticket_id=ticket.id) }}"
@@ -82,6 +110,7 @@
                     {% if selected is not none %}
                       <input type="hidden" name="service_id" value="{{ selected }}">
                     {% endif %}
+                    <input type="hidden" name="status" value="{{ selected_status }}">
                     <button type="submit" class="btn btn-sm btn-danger"
                             aria-label="Delete ticket {{ ticket.ticket_code }}">Delete</button>
                   </form>
@@ -95,7 +124,7 @@
 
   {% else %}
     <div class="alert alert-light border" role="status">
-      No one is waiting or currently being called{% if selected is not none %} for this service{% endif %}.
+      No tickets match these filters.
     </div>
   {% endif %}
 
@@ -103,6 +132,7 @@
     {% if selected is not none %}
       <input type="hidden" name="service_id" value="{{ selected }}">
     {% endif %}
+    <input type="hidden" name="status" value="{{ selected_status }}">
     <button type="submit" class="btn btn-primary btn-lg w-100">
       {% if next_ticket %}
         Call next : {{ next_ticket.customer_name }}
