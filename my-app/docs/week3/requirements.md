@@ -24,7 +24,7 @@
 | FR-06 | The technician can Filter Tickets by services | Must |**No**| Built(Week3) |
 | FR-07 | The technician can see all the customer's Ticket ID, Name, Service, and Status  | Must |**Yes**| Built(Week3) |
 |★FR-08|Technician can manually add a walk-in customer to the queue|Must|**Yes**|LATER|
-|★FR-09|Customer can re-access "My Place" by their Ticket ID.|Must|**No**|LATER|
+|★FR-09|Customer can re-access "My Place" by their Ticket ID.|Must|**No**|BUILT(Week6)|
 |FR-10|Customer can see if the shop is open Today|Must|**No**|LATER|
 |FR-11|Customer can see shop address in Join|Must|**No**|LATER|
 |FR-12|Technician can see waiting count|Must|**No**|LATER|
