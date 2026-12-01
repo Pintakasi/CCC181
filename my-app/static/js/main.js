@@ -18,6 +18,10 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
   });
 });
 
+document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => {
+  bootstrap.Tooltip.getOrCreateInstance(element);
+});
+
 const ticketDetailsModal = document.getElementById("ticket-details-modal");
 if (ticketDetailsModal) {
   const modal = bootstrap.Modal.getOrCreateInstance(ticketDetailsModal);

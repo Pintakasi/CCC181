@@ -44,6 +44,20 @@ h2 { color: var(--teal); }
   --bs-table-bg-state: rgba(45, 111, 120, 0.08);
 }
 
+.staff-row-actions {
+  min-width: max-content;
+}
+
+.staff-icon-action {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0.5rem;
+}
+
 .modal-backdrop.show {
   backdrop-filter: blur(4px);
 }

@@ -30,7 +30,7 @@
         </option>
         {% for status in ticket_statuses %}
           <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>
-            {{ status.replace('_', ' ')|title }}
+            {% if status == 'no_show' %}Didn't arrive{% else %}{{ status.replace('_', ' ')|title }}{% endif %}
           </option>
         {% endfor %}
       </select>
@@ -76,43 +76,45 @@
                 {% endif %}
               </td>
               <td>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="d-flex flex-wrap align-items-center gap-1 staff-row-actions">
                   {% if ticket.status == 'called' %}
-                    <form method="post"
+                    <form method="post" class="mb-0"
                           action="{{ url_for('staff_action', ticket_id=ticket.id, action='serve') }}">
                       {% if selected is not none %}
                         <input type="hidden" name="service_id" value="{{ selected }}">
                       {% endif %}
                       <input type="hidden" name="status" value="{{ selected_status }}">
-                      <button type="submit" class="btn btn-sm btn-success"
-                              aria-label="Mark ticket {{ ticket.ticket_code }} as completed">Serve</button>
+                      <button type="submit" class="btn btn-sm btn-outline-success staff-icon-action"
+                              aria-label="Mark ticket {{ ticket.ticket_code }} as completed"
+                              data-bs-toggle="tooltip" data-bs-title="Mark completed">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                    <form method="post" class="mb-0"
+                          action="{{ url_for('staff_action', ticket_id=ticket.id, action='no-show') }}">
+                      {% if selected is not none %}
+                        <input type="hidden" name="service_id" value="{{ selected }}">
+                      {% endif %}
+                      <input type="hidden" name="status" value="{{ selected_status }}">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary staff-icon-action"
+                              aria-label="Mark ticket {{ ticket.ticket_code }} as no-show"
+                              data-bs-toggle="tooltip" data-bs-title="Mark didn't arrive">
+                        <i class="bi bi-x-circle" aria-hidden="true"></i>
+                      </button>
                     </form>
                   {% endif %}
-                  <form method="post"
-                        action="{{ url_for('staff_action', ticket_id=ticket.id, action='no-show') }}">
-                    {% if selected is not none %}
-                      <input type="hidden" name="service_id" value="{{ selected }}">
-                    {% endif %}
-                    <input type="hidden" name="status" value="{{ selected_status }}">
-                    {% if ticket.status == 'called' %}
-                      <button type="submit" class="btn btn-sm btn-outline-danger"
-                              aria-label="Mark ticket {{ ticket.ticket_code }} as no-show">Didn't Arrive</button>
-                    {% else %}
-                      <button type="button" class="btn btn-sm btn-outline-secondary" disabled
-                              aria-disabled="true"
-                              aria-label="Ticket {{ ticket.ticket_code }} must be called before it can be marked no-show"
-                              title="Only called tickets can be marked as didn't arrive">Didn't Arrive</button>
-                    {% endif %}
-                  </form>
-                  <form method="post"
+                  <form method="post" class="mb-0"
                         action="{{ url_for('delete_ticket', ticket_id=ticket.id) }}"
                         data-confirm="Delete ticket {{ ticket.ticket_code }}? This cannot be undone.">
                     {% if selected is not none %}
                       <input type="hidden" name="service_id" value="{{ selected }}">
                     {% endif %}
                     <input type="hidden" name="status" value="{{ selected_status }}">
-                    <button type="submit" class="btn btn-sm btn-danger"
-                            aria-label="Delete ticket {{ ticket.ticket_code }}">Delete</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger staff-icon-action"
+                            aria-label="Delete ticket {{ ticket.ticket_code }}"
+                            data-bs-toggle="tooltip" data-bs-title="Delete ticket">
+                      <i class="bi bi-trash3" aria-hidden="true"></i>
+                    </button>
                   </form>
                 </div>
               </td>
