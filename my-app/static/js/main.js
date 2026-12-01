@@ -3,12 +3,16 @@ console.log("ClinicQ starter app loaded");
 
 const joinForm = document.getElementById("join-form");
 if (joinForm) {
-  joinForm.addEventListener("submit", () => {
-    const button = joinForm.querySelector("button[type=submit]");
-    if (button) {
-      button.disabled = true;
-      button.textContent = "Getting your ticket…";
-    }
+  joinForm.addEventListener("submit", (event) => {
+    setTimeout(() => {
+      if (event.defaultPrevented) return;
+
+      const button = joinForm.querySelector('button[type="submit"]');
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Getting your ticket…";
+      }
+    }, 0);
   });
 }
 
