@@ -8,38 +8,58 @@
     <a class="btn btn-outline-primary" href="{{ url_for('services_list') }}">Manage services</a>
   </div>
 
-  <form method="get" action="{{ url_for('staff_dashboard') }}" class="row g-2 align-items-end mb-3">
-    <div class="col-12 col-sm-8 col-md-6">
-      <label for="service_id" class="form-label">Filter by service</label>
-      <select id="service_id" name="service_id" class="form-select">
-        <option value="">All services</option>
-        {% for service in services %}
-          <option value="{{ service.id }}"
-            {% if selected == service.id %}selected{% endif %}>{{ service.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-12 col-sm-8 col-md-4">
-      <label for="status" class="form-label">Filter by status</label>
-      <select id="status" name="status" class="form-select">
-        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
-          Active queue (waiting and called)
-        </option>
-        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>
-          All statuses
-        </option>
-        {% for status in ticket_statuses %}
-          <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>
-            {% if status == 'no_show' %}Didn't arrive{% else %}{{ status.replace('_', ' ')|title }}{% endif %}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-auto">
-      <button type="submit" class="btn btn-outline-primary">Filter</button>
-    </div>
-    <div class="col-auto">
-      <a class="btn btn-link" href="{{ url_for('staff_dashboard') }}">Clear filters</a>
+  <form method="get" action="{{ url_for('staff_dashboard') }}"
+        class="staff-filter-toolbar bg-white border rounded-3 p-3 mb-3">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-4 col-lg-5">
+        <label for="service_id" class="form-label small fw-semibold text-secondary mb-1">
+          Filter by service
+        </label>
+        <div class="input-group">
+          <span class="input-group-text" aria-hidden="true"><i class="bi bi-grid"></i></span>
+          <select id="service_id" name="service_id" class="form-select">
+            <option value="">All services</option>
+            {% for service in services %}
+              <option value="{{ service.id }}"
+                {% if selected == service.id %}selected{% endif %}>{{ service.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="col-12 col-md-4 col-lg-4">
+        <label for="status" class="form-label small fw-semibold text-secondary mb-1">
+          Filter by status
+        </label>
+        <div class="input-group">
+          <span class="input-group-text" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+          <select id="status" name="status" class="form-select">
+            <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
+              Active queue (waiting and called)
+            </option>
+            <option value="all" {% if selected_status == 'all' %}selected{% endif %}>
+              All statuses
+            </option>
+            {% for status in ticket_statuses %}
+              <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>
+                {% if status == 'no_show' %}Didn't arrive{% else %}{{ status.replace('_', ' ')|title }}{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="col-12 col-md-4 col-lg-3">
+        <div class="d-flex gap-2 justify-content-md-end">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-funnel me-1" aria-hidden="true"></i>
+            Filter
+          </button>
+          <a class="btn btn-light border text-secondary"
+             href="{{ url_for('staff_dashboard') }}">
+            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
+            Clear filters
+          </a>
+        </div>
+      </div>
     </div>
   </form>
 

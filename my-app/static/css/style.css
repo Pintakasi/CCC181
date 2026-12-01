@@ -219,6 +219,20 @@ h2 { color: var(--teal); }
   }
 }
 
+.staff-filter-toolbar {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.staff-filter-toolbar .input-group-text,
+.staff-filter-toolbar .form-select {
+  min-height: 40px;
+}
+
+.staff-filter-toolbar .input-group-text {
+  color: var(--bs-secondary-color);
+  background-color: var(--bs-tertiary-bg);
+}
+
 .modal-body {
   overflow-wrap: anywhere;
 }
