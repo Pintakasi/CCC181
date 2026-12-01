@@ -114,17 +114,29 @@
 
   <div class="modal fade" id="ticket-details-modal" tabindex="-1"
        aria-labelledby="ticket-details-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2 class="modal-title fs-5" id="ticket-details-title">Ticket details</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header align-items-start border-0 px-4 pt-4 pb-3">
+          <div class="pe-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <h2 class="modal-title fs-4 fw-bold mb-0" id="ticket-details-title">
+                Ticket <span class="font-monospace" id="ticket-details-code">—</span>
+              </h2>
+              <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis"
+                    id="ticket-details-status">Open</span>
+            </div>
+            <p class="small text-body-secondary mb-0" id="ticket-details-submitted">
+              Select a ticket to view its details.
+            </p>
+          </div>
+          <button type="button" class="btn-close mt-1" data-bs-dismiss="modal"
                   aria-label="Close"></button>
         </div>
-        <div class="modal-body" id="ticket-details-body" aria-live="polite">
+        <div class="modal-body px-4 pt-2 pb-4" id="ticket-details-body" aria-live="polite">
           <p class="text-body-secondary mb-0">Select a ticket to view its details.</p>
         </div>
       </div>
     </div>
   </div>
+
 {% endblock %}

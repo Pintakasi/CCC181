@@ -352,6 +352,8 @@ def staff_ticket_details(ticket_id):
     customer = ticket_data.customer
     return {
         "ticket_code": ticket_data.ticket_code,
+        "status": ticket_data.status,
+        "created_at": ticket_data.created_at.isoformat(),
         "description": ticket_data.description,
         "contact": {
             "phone_number": customer.phone_number,
