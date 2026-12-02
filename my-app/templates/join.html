@@ -112,7 +112,6 @@
         <input id="photos" name="photos" type="file" accept="image/*" multiple
                class="form-control {% if errors and errors.photos %}is-invalid{% endif %}"
                aria-describedby="photos-help{% if errors and errors.photos %} photos-error{% endif %}">
-        <div id="photos-help" class="form-text">You can select multiple images.</div>
         {% if errors and errors.photos %}
           <div id="photos-error" class="invalid-feedback">{{ errors.photos }}</div>
         {% endif %}
